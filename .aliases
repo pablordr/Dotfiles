@@ -1,0 +1,4 @@
+alias ll="ls -laGH"
+
+# shell
+alias sz="source ~/.zshrc"
