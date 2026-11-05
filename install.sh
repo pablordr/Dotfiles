@@ -26,3 +26,4 @@ link() {
 }
 
 link .zshrc
+link .gitconfig
