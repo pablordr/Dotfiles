@@ -3,7 +3,8 @@ _dotfiles=${${(%):-%x}:A:h}
 
 export PATH="$HOME/.local/bin:$PATH"
 
-# Aliases
+# Aliases and prompt
 source $_dotfiles/.aliases
+source $_dotfiles/.prompt.zsh
 
 unset _dotfiles
