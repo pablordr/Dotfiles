@@ -4,7 +4,32 @@ _dotfiles=${${(%):-%x}:A:h}
 export PATH="$HOME/.local/bin:$PATH"
 
 # zsh-z: `z <part of path>` jumps to frequently used folders.
+# Loaded before compinit because it adds its completion to $fpath.
 source $_dotfiles/zsh/zsh-z/zsh-z.plugin.zsh
+
+# Completions: use the cached dump (-C skips the slow security check);
+# do a full rebuild if the dump is missing, older than 24h, or older
+# than this file (so newly added completions show up right away).
+autoload -Uz compinit
+_zcompdump=${ZDOTDIR:-$HOME}/.zcompdump
+_stale=( $_zcompdump(N.mh+24) )
+if [[ ! -s $_zcompdump || -n $_stale || ${${(%):-%x}:A} -nt $_zcompdump ]]; then
+  compinit
+  touch $_zcompdump  # compinit doesn't rewrite an unchanged dump
+else
+  compinit -C
+fi
+unset _zcompdump _stale
+
+# Completion menu: list with descriptions, grouped, selectable
+zmodload zsh/complist
+zstyle ':completion:*' menu select                          # Tab opens a menu you move through with Tab/arrows
+zstyle ':completion:*' verbose yes                          # show descriptions for options/commands
+zstyle ':completion:*' group-name ''                        # group matches by type
+zstyle ':completion:*' list-colors ''                       # color files like ls
+zstyle ':completion:*' list-prompt '%S%p: Tab for more%s'   # scroll long lists
+bindkey -M menuselect '^[[Z' reverse-menu-complete          # Shift-Tab goes back
+
 
 # Aliases and prompt
 source $_dotfiles/.aliases
