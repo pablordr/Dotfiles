@@ -35,4 +35,8 @@ bindkey -M menuselect '^[[Z' reverse-menu-complete          # Shift-Tab goes bac
 source $_dotfiles/.aliases
 source $_dotfiles/.prompt.zsh
 
+# zsh-autosuggestions: grey suggestion from history as you type; → accepts it.
+# Loaded last because it wraps the line editor widgets defined above.
+source $_dotfiles/zsh/zsh-autosuggestions/zsh-autosuggestions.zsh
+
 unset _dotfiles
