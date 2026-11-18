@@ -27,3 +27,4 @@ link() {
 
 link .zshrc
 link .gitconfig
+link config.ghostty "Library/Application Support/com.mitchellh.ghostty/config.ghostty"

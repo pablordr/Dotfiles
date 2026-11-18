@@ -1,0 +1,5 @@
+window-padding-x = 10
+window-padding-y = 10
+window-padding-balance = true
+theme = Ubuntu
+font-family = "Monaco"
