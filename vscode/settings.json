@@ -1,0 +1,19 @@
+// VS Code user settings. Symlinked by install.sh to
+// ~/Library/Application Support/Code/User/settings.json
+{
+  // Editing
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "editor.detectIndentation": true,
+
+  // Interface
+  "window.autoDetectColorScheme": true,
+  "workbench.preferredLightColorTheme": "Visual Studio Dark",
+  "workbench.preferredDarkColorTheme": "Dark Modern",
+  "workbench.startupEditor": "none",
+  "terminal.integrated.defaultProfile.osx": "zsh",
+  "claudeCode.preferredLocation": "sidebar",
+  "editor.minimap.enabled": false,
+  "git.openRepositoryInParentFolders": "always",
+  "workbench.colorTheme": "Visual Studio Dark"
+}
