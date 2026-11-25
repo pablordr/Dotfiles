@@ -1,7 +1,15 @@
+# Startup timer (message printed at the end of this file)
+zmodload zsh/datetime
+typeset -F _zshrc_start=$EPOCHREALTIME
+
 # Dotfiles repo location, resolved from this file (follows the ~/.zshrc symlink)
 _dotfiles=${${(%):-%x}:A:h}
 
 export PATH="$HOME/.local/bin:$PATH"
+
+# Machine-specific settings (not in git). Sourced before compinit
+# because it adds completion directories to $fpath.
+[[ -r $_dotfiles/.private ]] && source $_dotfiles/.private
 
 # zsh-z: `z <part of path>` jumps to frequently used folders.
 # Loaded before compinit because it adds its completion to $fpath.
@@ -40,3 +48,6 @@ source $_dotfiles/.prompt.zsh
 source $_dotfiles/zsh/zsh-autosuggestions/zsh-autosuggestions.zsh
 
 unset _dotfiles
+
+printf 'zshrc loaded in %.0f ms\n' $(( (EPOCHREALTIME - _zshrc_start) * 1000 ))
+unset _zshrc_start
