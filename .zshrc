@@ -5,7 +5,7 @@ typeset -F _zshrc_start=$EPOCHREALTIME
 # Dotfiles repo location, resolved from this file (follows the ~/.zshrc symlink)
 _dotfiles=${${(%):-%x}:A:h}
 
-export PATH="$HOME/.local/bin:$PATH"
+export PATH="$_dotfiles/bin:$HOME/.local/bin:$PATH"
 
 # Machine-specific settings (not in git). Sourced before compinit
 # because it adds completion directories to $fpath.

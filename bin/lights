@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Switch macOS between light and dark mode.
+#
+#   lights          toggle
+#   lights on       light mode (lights on)
+#   lights off      dark mode (lights off)
+#   lights status   print the current mode
+set -euo pipefail
+
+appearance() {
+  osascript -e "tell application \"System Events\" to tell appearance preferences to $1"
+}
+
+is_dark() { [ "$(appearance 'get dark mode')" = "true" ]; }
+
+case "${1:-toggle}" in
+  on)     appearance 'set dark mode to false' ;;
+  off)    appearance 'set dark mode to true' ;;
+  toggle) appearance 'set dark mode to not dark mode' ;;
+  status) ;;
+  -h|--help)
+    sed -n '2,7s/^# \{0,1\}//p' "$0"
+    exit 0
+    ;;
+  *)
+    echo "usage: lights [on|off|toggle|status]" >&2
+    exit 2
+    ;;
+esac
+
+if is_dark; then echo "dark"; else echo "light"; fi
