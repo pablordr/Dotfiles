@@ -11,9 +11,30 @@
   "workbench.preferredLightColorTheme": "Visual Studio Dark",
   "workbench.preferredDarkColorTheme": "Dark Modern",
   "workbench.startupEditor": "none",
+
+  // Hide the "Open in Agents" button from the title bar.
+  "chat.titleBar.openInAgentsWindow.enabled": false,
+  "chat.titleBar.signIn.enabled": false,
   "terminal.integrated.defaultProfile.osx": "zsh",
   "claudeCode.preferredLocation": "sidebar",
   "editor.minimap.enabled": false,
+  "workbench.browser.enableChatTools": false,
+ 
+  "chat.agent.enabled": false,
+  "chat.commandCenter.enabled": false,
+  "github.copilot.enable": {
+    "*": false
+  },
+  "chat.disableAIFeatures": true,
+  "terminal.integrated.initialHint": false,
   "git.openRepositoryInParentFolders": "always",
-  "workbench.colorTheme": "Visual Studio Dark"
+"explorer.confirmDragAndDrop": false,
+"terminal.integrated.mouseWheelScrollSensitivity": 3,
+"terminal.integrated.gpuAcceleration": "off",
+"terminal.integrated.macOptionClickForcesSelection": true,
+"terminal.integrated.tabs.location": "left",
+"terminal.integrated.tabs.enabled": false,
+"workbench.colorTheme": "Visual Studio Dark"
+
 }
+
