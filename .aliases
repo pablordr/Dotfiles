@@ -1,4 +1,9 @@
-alias ll="ls -laGH"
+# ll: directories first (needs GNU ls: brew install coreutils), else plain BSD ls
+if command -v gls >/dev/null; then
+  alias ll="gls -laH --color=auto --group-directories-first"
+else
+  alias ll="ls -laGH"
+fi
 
 # shell
 alias sz="source ~/.zshrc"
