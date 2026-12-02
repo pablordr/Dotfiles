@@ -1,8 +1,25 @@
 #!/usr/bin/env bash
 # Symlink dotfiles from this repo into $HOME.
+# Safe to re-run: existing links are left alone, other files are backed up.
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Colors only when writing to a terminal.
+if [ -t 1 ]; then
+  bold=$'\e[1m' dim=$'\e[2m' green=$'\e[32m' yellow=$'\e[33m' blue=$'\e[34m' reset=$'\e[0m'
+else
+  bold='' dim='' green='' yellow='' blue='' reset=''
+fi
+
+# Show paths under $HOME as ~/...
+tilde() { printf '%s' "${1/#$HOME/~}"; }
+
+status() {  # status <color> <symbol> <label> <message>
+  printf '  %s%s %-7s%s %s\n' "$1" "$2" "$3" "$reset" "$4"
+}
+
+linked=0 skipped=0 backed_up=0
 
 # link <repo path> [<path under $HOME>]  (dest defaults to the same path)
 link() {
@@ -11,22 +28,43 @@ link() {
   mkdir -p "$(dirname "$dest")"
 
   if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$src" ]; then
-    echo "ok       $dest -> $src"
+    status "$dim" "✓" "ok" "$(tilde "$dest")"
+    skipped=$((skipped + 1))
     return
   fi
 
   if [ -e "$dest" ] || [ -L "$dest" ]; then
     local backup="$dest.backup.$(date +%Y%m%d%H%M%S)"
     mv "$dest" "$backup"
-    echo "backup   $dest -> $backup"
+    status "$yellow" "↺" "backup" "$(tilde "$dest") ${dim}→ $(tilde "$backup")${reset}"
+    backed_up=$((backed_up + 1))
   fi
 
   ln -s "$src" "$dest"
-  echo "linked   $dest -> $src"
+  status "$green" "+" "linked" "$(tilde "$dest") ${dim}→ $1${reset}"
+  linked=$((linked + 1))
 }
 
+section() { printf '\n%s%s%s\n' "$bold$blue" "$1" "$reset"; }
+
+printf '%sdotfiles%s %sfrom %s%s\n' "$bold" "$reset" "$dim" "$(tilde "$DOTFILES_DIR")" "$reset"
+
+section "Shell & git"
 link .zshrc
 link .gitconfig
+
+section "Ghostty"
 link config.ghostty "Library/Application Support/com.mitchellh.ghostty/config.ghostty"
+
+section "VS Code"
 link vscode/settings.json "Library/Application Support/Code/User/settings.json"
 link vscode/keybindings.json "Library/Application Support/Code/User/keybindings.json"
+
+# bin/ isn't symlinked: .zshrc puts it on $PATH, resolved from the ~/.zshrc link.
+section "Commands"
+commands=$(cd "$DOTFILES_DIR/bin" && ls | tr '\n' ' ')
+status "$green" "→" "PATH" "bin/ is added to \$PATH by .zshrc ${dim}(${commands% })${reset}"
+
+printf '\n%sDone:%s %d linked, %d already ok, %d backed up\n' \
+  "$bold" "$reset" "$linked" "$skipped" "$backed_up"
+printf '%sOpen a new shell (or run: source ~/.zshrc) to pick up the changes.%s\n' "$dim" "$reset"
