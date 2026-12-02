@@ -29,6 +29,7 @@
   "terminal.integrated.initialHint": false,
   "git.openRepositoryInParentFolders": "always",
 "explorer.confirmDragAndDrop": false,
+"terminal.integrated.fontSize": 14,
 "terminal.integrated.mouseWheelScrollSensitivity": 3,
 "terminal.integrated.gpuAcceleration": "off",
 "terminal.integrated.macOptionClickForcesSelection": true,
