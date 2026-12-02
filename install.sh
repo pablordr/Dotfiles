@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Symlink dotfiles from this repo into $HOME.
-# Safe to re-run: existing links are left alone, other files are backed up.
+# Safe to re-run: existing links are left alone, other files are backed up
+# (into ~/Backup if that folder exists, otherwise next to the file as *.backup.<time>).
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BACKUP_DIR="$HOME/Backup"
 
 # Colors only when writing to a terminal.
 if [ -t 1 ]; then
@@ -34,7 +36,18 @@ link() {
   fi
 
   if [ -e "$dest" ] || [ -L "$dest" ]; then
-    local backup="$dest.backup.$(date +%Y%m%d%H%M%S)"
+    local backup
+    if [ -d "$BACKUP_DIR" ]; then
+      # Keep the path under $HOME, e.g. ~/Backup/Library/.../settings.json;
+      # add a timestamp only if an earlier backup is already there.
+      backup="$BACKUP_DIR/${2:-$1}"
+      if [ -e "$backup" ] || [ -L "$backup" ]; then
+        backup="$backup.$(date +%Y%m%d%H%M%S)"
+      fi
+      mkdir -p "$(dirname "$backup")"
+    else
+      backup="$dest.backup.$(date +%Y%m%d%H%M%S)"
+    fi
     mv "$dest" "$backup"
     status "$yellow" "↺" "backup" "$(tilde "$dest") ${dim}→ $(tilde "$backup")${reset}"
     backed_up=$((backed_up + 1))
