@@ -35,6 +35,9 @@
 "terminal.integrated.macOptionClickForcesSelection": true,
 "terminal.integrated.tabs.location": "left",
 "terminal.integrated.tabs.enabled": false,
+"workbench.colorCustomizations": {
+  "terminal.background": "#000000"
+},
 "workbench.colorTheme": "Visual Studio Dark"
 
 }
