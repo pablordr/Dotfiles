@@ -11,8 +11,6 @@ export PATH="$_dotfiles/bin:$HOME/.local/bin:$PATH"
 # because it adds completion directories to $fpath.
 if [[ -r $HOME/.private ]]; then
   source "$HOME/.private"
-elif [[ -r $_dotfiles/.private ]]; then
-  source "$_dotfiles/.private"
 fi
 
 # zsh-z: `z <part of path>` jumps to frequently used folders.
