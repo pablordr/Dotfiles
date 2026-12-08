@@ -1,0 +1,236 @@
+;;; init.el -*- lexical-binding: t -*-
+
+;; Terminal-only configuration (emacs -nw / emacsclient -t). Meta comes from
+;; the terminal, not from Emacs.
+
+;; Custom writes go to custom.el, outside the repo.
+(setq custom-file (locate-user-emacs-file "custom.el"))
+(load custom-file 'noerror 'nomessage)
+
+;;; Network
+
+;; Refuse TLS connections whose certificate can't be verified (url.el, eww),
+;; instead of only warning.
+(setq gnutls-verify-error t
+      network-security-level 'high)
+
+;;; Editing
+
+;; Built-in fido with a vertical candidate list; enabled when idle so icomplete
+;; (~6 ms) loads after startup.
+(run-with-idle-timer 0.5 nil #'fido-vertical-mode 1)
+;; No "1/106" match counter before the prompt.
+(setq icomplete-matches-format nil)
+
+;; Unselected candidates in gray so the selected one (white, see the theme)
+;; stands out. icomplete has no face for them, so this one goes underneath
+;; every face icomplete already applies (selected, matched part, annotations).
+(defface my/icomplete-unselected '((t :foreground "gray65"))
+  "Face for the candidates other than the selected one.")
+
+(defun my/icomplete-dim-candidates (text)
+  "Put `my/icomplete-unselected' under the faces already in TEXT."
+  (when (stringp text)
+    (add-face-text-property 0 (length text) 'my/icomplete-unselected 'append text))
+  text)
+
+(advice-add 'icomplete-completions :filter-return #'my/icomplete-dim-candidates)
+
+;; Org: show only the last star of a heading ("**" looks like " *").
+(setq org-hide-leading-stars t)
+
+;; Wrap lines automatically while typing in text buffers (text-mode and modes
+;; built on it, such as org-mode), at `fill-column' (70 by default).
+(add-hook 'text-mode-hook #'turn-on-auto-fill)
+
+;; Line numbers in code buffers (prog-mode and every mode built on it).
+(add-hook 'prog-mode-hook #'display-line-numbers-mode)
+
+;; Start in dired on ~/Developer only when no command-line arguments remain.
+;; `command-line-args-left' is not populated until after init.el is loaded.
+(setq initial-buffer-choice (unless (cdr command-line-args) "~/Box/Dev/"))
+;; macOS ls has no --dired.
+(setq dired-use-ls-dired nil)
+
+;; The repo: init.el is a symlink into it.
+(defconst my/config-directory (file-name-directory (file-truename user-init-file)))
+
+;; Theme, from the repo's themes/. Hex colors need a 24-bit terminal: Emacs
+;; uses them when COLORTERM=truecolor (Ghostty sets it), else approximates.
+(add-to-list 'custom-theme-load-path (expand-file-name "themes" my/config-directory))
+(load-theme 'claude-dark t)
+
+;; Keep #auto-save# and backup~ files out of project folders.
+(let ((auto-save-dir (locate-user-emacs-file "auto-save/")))
+  (make-directory auto-save-dir t)
+  (setq auto-save-file-name-transforms `((".*" ,auto-save-dir t))
+        backup-directory-alist `(("." . ,(locate-user-emacs-file "backups/")))))
+
+;;; Terminal
+
+;; Mouse: clicks, drags, wheel scrolling and window resizing in the terminal.
+;; Hold Shift (Ghostty) to bypass Emacs and use the terminal's own selection.
+(xterm-mouse-mode 1)
+(setq mouse-wheel-scroll-amount '(3 ((shift) . 1))
+      mouse-wheel-progressive-speed nil)
+
+;; Share the kill ring with the macOS clipboard (terminal Emacs has no direct
+;; access to it), through pbcopy/pbpaste.
+(when (and (executable-find "pbcopy") (executable-find "pbpaste"))
+  (defun my/clipboard-copy (text)
+    "Put TEXT on the macOS clipboard."
+    (let ((process-connection-type nil))
+      (let ((proc (start-process "pbcopy" nil "pbcopy")))
+        (process-send-string proc text)
+        (process-send-eof proc))))
+
+  (defun my/clipboard-paste ()
+    "Return the macOS clipboard, or nil if it holds what Emacs last copied."
+    (let ((text (shell-command-to-string "pbpaste")))
+      (unless (or (string-empty-p text)
+                  (equal text (car kill-ring)))
+        text)))
+
+  (setq interprogram-cut-function #'my/clipboard-copy
+        interprogram-paste-function #'my/clipboard-paste))
+
+;; A continuous line between side-by-side windows instead of "|".
+(set-display-table-slot standard-display-table 'vertical-border ?│)
+
+;; Terminals have no fringe: keep a blank column at the left edge of every
+;; window instead, so text doesn't touch the border.
+(setq-default left-margin-width 1)
+;; Windows read the margin when a buffer is put in them, so the ones already
+;; on screen at startup (e.g. *scratch*) need it applied once.
+(add-hook 'window-setup-hook
+          (lambda ()
+            (dolist (window (window-list nil 'no-mini))
+              (set-window-margins window left-margin-width right-margin-width))))
+
+;; No bell, and y/n instead of yes/no.
+(setq ring-bell-function 'ignore
+      use-short-answers t)
+
+;; Highlight matching parens and auto-indent (both on by default; explicit here).
+(show-paren-mode 1)
+(electric-indent-mode 1)
+;; Auto-close brackets/quotes; enabled when idle so elec-pair loads after startup.
+(run-with-idle-timer 0.5 nil #'electric-pair-mode 1)
+
+;;; Shell
+
+;; The prompt can't be deleted with backspace; typing jumps back to the prompt;
+;; `exit' kills the buffer.
+(setq comint-prompt-read-only t
+      comint-scroll-to-bottom-on-input t
+      shell-kill-buffer-on-exit t)
+
+;; Programs run from Emacs print instead of paging (less can't run in a shell buffer).
+(setenv "PAGER" "cat")
+
+(setq comint-buffer-maximum-size 10000)
+
+(defun my/shell-quit-windows-on-exit ()
+  "After the shell process exits, close the windows that were opened for it."
+  (unless (process-live-p (get-buffer-process (current-buffer)))
+    (dolist (win (get-buffer-window-list nil nil t))
+      (quit-restore-window win))))
+
+(defun my/shell-mode-setup ()
+  ;; Keep shell buffers at most 10000 lines. Added buffer-locally so comint's
+  ;; default output filters (colors, password prompts) are kept.
+  (add-hook 'comint-output-filter-functions #'comint-truncate-buffer nil t)
+  (add-hook 'kill-buffer-hook #'my/shell-quit-windows-on-exit nil t))
+
+(add-hook 'shell-mode-hook #'my/shell-mode-setup)
+
+;; Open shells in a split below the current window (or reuse a visible one).
+(add-to-list 'display-buffer-alist
+             '("\\*shell\\*"
+               (display-buffer-reuse-window display-buffer-below-selected)
+               (window-height . 0.33)))
+
+(keymap-global-set "C-c s" #'shell)
+
+;;; Writing
+
+;; Own libraries, from the repo's lisp/.
+(add-to-list 'load-path (expand-file-name "lisp" my/config-directory))
+
+;; Centered 80-column text (see lisp/mywr.el). Nothing loads until M-x mywr.
+(autoload 'mywr "mywr" nil t)
+
+;;; Keybindings
+
+;; repeat-mode: after a command, its last key alone runs it again. In a terminal
+;; Meta is typed as ESC then the key, which can't be held down, so this lets
+;; ESC f f f move three words (and b go back) without retyping ESC. It also
+;; turns on Emacs's built-in repeats, e.g. C-x o o o to cycle windows.
+(defvar-keymap my/word-motion-repeat-map
+  :doc "Keep moving by words with f and b after M-f or M-b."
+  :repeat t
+  "f" #'forward-word
+  "b" #'backward-word)
+
+(repeat-mode 1)
+
+;; hippie-expand on C-f (autoloaded, so nothing loads at startup).
+;; Words first; no whole-line/list expansion.
+(setq hippie-expand-try-functions-list
+      '(try-expand-dabbrev
+        try-expand-dabbrev-all-buffers
+        try-expand-dabbrev-from-kill
+        try-complete-file-name-partially
+        try-complete-file-name
+        try-complete-lisp-symbol-partially
+        try-complete-lisp-symbol)
+      hippie-expand-verbose nil)
+(keymap-global-set "C-f" #'hippie-expand)
+
+;; dabbrev: match case-insensitively, but insert the expansion as written.
+(setq dabbrev-case-fold-search t
+      dabbrev-case-replace nil)
+
+;; New splits get the focus.
+(defun my/split-window-below ()
+  "Split the window horizontally and select the new window."
+  (interactive)
+  (select-window (split-window-below)))
+
+(defun my/split-window-right ()
+  "Split the window vertically and select the new window."
+  (interactive)
+  (select-window (split-window-right)))
+
+;; C-c t types a backslash (translated, so it works in the minibuffer too).
+(keymap-set key-translation-map "C-c t" "\\")
+
+(keymap-global-set "C-x 2" #'my/split-window-below)
+(keymap-global-set "C-x 3" #'my/split-window-right)
+
+;;; Recent files
+
+;; Remember the last 12 files. recentf is enabled once Emacs is idle (or on
+;; first use of C-x r) so loading it and reading its list stays out of startup.
+(setq recentf-max-saved-items 12)
+(defun my/recentf-enable ()
+  "Enable `recentf-mode' once, keeping its cleanup message out of the echo area."
+  (unless (bound-and-true-p recentf-mode)
+    (let ((inhibit-message t))
+      (recentf-mode 1))))
+
+(run-with-idle-timer 1 nil #'my/recentf-enable)
+
+(defun my/recentf-open ()
+  "Pick a recent file in the minibuffer (fido), enabling `recentf-mode' if needed."
+  (interactive)
+  (my/recentf-enable)
+  (call-interactively #'recentf-open))
+
+(keymap-global-set "C-x r" #'my/recentf-open)
+
+;; Report startup time.
+(add-hook 'emacs-startup-hook
+          (lambda ()
+            (message "Emacs started in %s with %d garbage collections."
+                     (emacs-init-time "%.3f seconds") gcs-done)))
