@@ -7,14 +7,18 @@
 #   t src             another folder
 #   t src 5           another folder, 5 levels deep
 #   t -- <tree args>  extra flags go straight to tree (e.g. t -- -s)
+#   ts ...            same, with each file's and folder's size: name (12K)
 set -euo pipefail
+
+# `ts` is a symlink to this script: same tree, plus sizes.
+[ "$(basename "$0")" = ts ] && sizes=1 || sizes=
 
 command -v tree >/dev/null || { echo "t: needs tree (brew install tree)" >&2; exit 1; }
 
 dir=. depth=3
 while [ $# -gt 0 ]; do
   case "$1" in
-    -h|--help) sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 0 ;;
     --) shift; break ;;
     ''|*[!0-9]*) dir=$1 ;;
     *) depth=$1 ;;
@@ -34,13 +38,35 @@ junk='.git|.DS_Store|node_modules|__pycache__|.venv|.pytest_cache|.mypy_cache|di
 
 out=$(tree "$color" -a -F --dirsfirst --gitignore -I "$junk" -L "$depth" "$@" -- "$dir")
 
-# Header: the folder's full path, with $HOME shown as ~
-abs=$(cd "$dir" && pwd)
-printf '%s%s%s\n' "$bold" "${abs/#$HOME/~}" "$reset"
-
-# Body without tree's own root line, then the "N directories, M files" line dimmed
+# Body without tree's own root line, then the "N directories, M files" line
 body=$(printf '%s\n' "$out" | sed '1d;$d')
 report=$(printf '%s\n' "$out" | tail -n 1)
+
+total=
+if [ -n "$sizes" ]; then
+  # Same listing as plain paths (same order, one per line), then one size
+  # in bytes per path: files are their exact length; folders are their
+  # disk usage (like du), counting everything inside at any depth.
+  if stat -c %s . >/dev/null 2>&1; then fsize() { stat -c %s -- "$1"; }; else fsize() { stat -f %z -- "$1"; }; fi
+  sz=$(tree -fi -a -n --noreport --dirsfirst --gitignore -I "$junk" -L "$depth" "$@" -- "$dir" |
+       while IFS= read -r p; do
+         [ -e "$p" ] || [ -L "$p" ] || p=${p% -> *}  # symlinks: "path -> target"
+         if [ -d "$p" ] && [ ! -L "$p" ]; then echo $(( $(du -sk -- "$p" 2>/dev/null | cut -f1) * 1024 ))
+         else fsize "$p" 2>/dev/null || echo 0; fi
+       done |
+       awk '{ n = $1; u = "B"; split("K M G T", us, " ")
+              for (i = 1; n >= 1024 && i <= 4; i++) { n /= 1024; u = us[i] }
+              print (u == "B" ? n "B" : (n < 10 ? sprintf("%.1f%s", n, u) : sprintf("%d%s", n + 0.5, u))) }')
+  total=$(printf '%s\n' "$sz" | head -n 1)
+  body=$(paste -d '\t' <(printf '%s\n' "$sz" | sed 1d) <(printf '%s\n' "$body") |
+         awk -F '\t' -v d="$dim" -v r="$reset" '{ s = $1; sub(/^[^\t]*\t/, ""); print $0 " " d "(" s ")" r }')
+  total=" $dim($total)$reset"
+fi
+
+# Header: the folder's full path, with $HOME shown as ~
+abs=$(cd "$dir" && pwd)
+printf '%s%s%s%s\n' "$bold" "${abs/#$HOME/~}" "$reset" "$total"
+
 printf '%s\n' "${body%$'\n'}"
 [ "$depth" = 1 ] && levels=level || levels=levels
 printf '\n%s%s · %s %s deep%s\n' "$dim" "$report" "$depth" "$levels" "$reset"
