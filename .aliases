@@ -5,6 +5,7 @@ alias sz="source ~/.zshrc"
 
 # git
 alias g="git"
+alias gs="git status"
 alias gc="git commit"
 alias gp="git pull"
 alias gl="git log --date=short --pretty=format:'%C(yellow)%h%Creset %C(green)%ad%Creset %C(blue)%an%Creset %s%C(auto)%d%Creset'"
