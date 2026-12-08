@@ -9,7 +9,11 @@ export PATH="$_dotfiles/bin:$HOME/.local/bin:$PATH"
 
 # Machine-specific settings (not in git). Sourced before compinit
 # because it adds completion directories to $fpath.
-[[ -r $_dotfiles/.private ]] && source $_dotfiles/.private
+if [[ -r $HOME/.private ]]; then
+  source "$HOME/.private"
+elif [[ -r $_dotfiles/.private ]]; then
+  source "$_dotfiles/.private"
+fi
 
 # zsh-z: `z <part of path>` jumps to frequently used folders.
 # Loaded before compinit because it adds its completion to $fpath.

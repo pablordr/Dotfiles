@@ -1,4 +1,5 @@
-# Prompt:  path (git branch) %
+# Prompt:  [host] path (git branch) %
+# Set HOST_IN_PROMPT=true in ~/.private to show the short hostname.
 # path uses ~ for $HOME; the (git branch) part is hidden outside git repos.
 #
 # Claude/Anthropic-inspired colors, picked as mid-tones so they stay
@@ -18,7 +19,10 @@ _prompt_build() {
   # ${branch//\%/%%} escapes any % in the name so it isn't read as a prompt code.
   [[ -n $branch ]] && git_part=" %F{#788C5D}(${branch//\%/%%})%f"
 
-  PROMPT="%F{#CC6B49}%~%f${git_part} %# "
+  local host_part=''
+  [[ ${HOST_IN_PROMPT:-} == true ]] && host_part='%F{#707070}[%m]%f '
+
+  PROMPT="${host_part}%F{#CC6B49}%~%f${git_part} %# "
 }
 
 add-zsh-hook precmd _prompt_build
