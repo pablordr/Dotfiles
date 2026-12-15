@@ -244,6 +244,11 @@
 ;; Centered 80-column text (see lisp/mywr.el). Nothing loads until M-x mywr.
 (autoload 'mywr "mywr" nil t)
 
+;; Markdown: lisp/markdown-mode.el is an unmodified copy of v2.8 from
+;; https://github.com/jrblevin/markdown-mode. Loads on the first Markdown file.
+(autoload 'markdown-mode "markdown-mode" nil t)
+(add-to-list 'auto-mode-alist '("\\.\\(?:md\\|markdown\\)\\'" . markdown-mode))
+
 ;;; Keybindings
 
 ;; repeat-mode: after a command, its last key alone runs it again. In a terminal
