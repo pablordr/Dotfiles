@@ -1,3 +1,4 @@
 .private
 brew/Brewfile
 *.swp
+.gitconfig

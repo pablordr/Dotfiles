@@ -64,7 +64,8 @@ printf '%sdotfiles%s %sfrom %s%s\n' "$bold" "$reset" "$dim" "$(tilde "$DOTFILES_
 
 section "Shell & git"
 link .zshrc
-link .gitconfig
+# Not in the repo: only linked on machines that have their own copy here.
+if [ -e "$DOTFILES_DIR/.gitconfig" ]; then link .gitconfig; fi
 
 section "Ghostty"
 link config.ghostty "Library/Application Support/com.mitchellh.ghostty/config.ghostty"
