@@ -130,6 +130,20 @@
 ;; Theme, from the repo's themes/. Hex colors need a 24-bit terminal: Emacs
 ;; uses them when COLORTERM=truecolor (Ghostty sets it), else approximates.
 (add-to-list 'custom-theme-load-path (expand-file-name "themes" my/config-directory))
+;; Emacs stacks themes: claude-dark sets no background, so claude-light's ivory
+;; would stay behind its near-white text. Make a newly loaded theme replace the
+;; others, and take light or dark from its name, as the terminal may not say; it
+;; decides the default colors of everything the theme leaves out.
+(defun my/load-theme-alone (theme &optional _no-confirm no-enable)
+  "After loading THEME, disable the other themes, unless NO-ENABLE."
+  (unless no-enable
+    (dolist (other (remq theme custom-enabled-themes))
+      (disable-theme other))
+    (let ((name (symbol-name theme)))
+      (setq frame-background-mode (cond ((string-suffix-p "-dark" name) 'dark)
+                                        ((string-suffix-p "-light" name) 'light))))
+    (mapc #'frame-set-background-mode (frame-list))))
+(advice-add 'load-theme :after #'my/load-theme-alone)
 (load-theme 'claude-light t)
 
 ;; Keep #auto-save# and backup~ files out of project folders.
