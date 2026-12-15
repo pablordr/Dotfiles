@@ -75,6 +75,28 @@
    'append))
 (add-hook 'org-mode-hook #'my/org-bracket-states)
 
+;; M-S-<up>/<down> drags a single line, which on a folded headline leaves its
+;; contents ("...") behind, under another headline. Move the whole subtree there,
+;; as M-<up>/<down> does; elsewhere they still drag the line.
+(defun my/org-shiftmeta-move-subtree-up ()
+  "On a headline, move its subtree up and return non-nil."
+  (when (org-at-heading-p) (org-metaup) t))
+(defun my/org-shiftmeta-move-subtree-down ()
+  "On a headline, move its subtree down and return non-nil."
+  (when (org-at-heading-p) (org-metadown) t))
+(add-hook 'org-shiftmetaup-hook #'my/org-shiftmeta-move-subtree-up)
+(add-hook 'org-shiftmetadown-hook #'my/org-shiftmeta-move-subtree-down)
+
+;; Org 9.8.7 bug: halfway through a move it takes folded headlines for broken
+;; ones and unfolds them after the command. Skip that check while moving.
+(defvar org-fold-core--ignore-fragility-checks)
+(defun my/org-move-subtree-keep-folds (orig &rest args)
+  "Call ORIG with ARGS without Org unfolding the headlines involved."
+  (let ((org-fold-core--ignore-fragility-checks t))
+    (apply orig args)))
+(with-eval-after-load 'org
+  (advice-add 'org-move-subtree-down :around #'my/org-move-subtree-keep-folds))
+
 ;; `org-indent-mode' indents headings with stars of its own; blank those too.
 (defun my/org-indent-blank-stars (orig level indentation &optional heading)
   "Call ORIG with LEVEL, INDENTATION and HEADING, then blank its prefix stars."
