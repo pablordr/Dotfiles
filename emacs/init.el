@@ -146,6 +146,11 @@
 (advice-add 'load-theme :after #'my/load-theme-alone)
 (load-theme 'claude-light t)
 
+(defun lights ()
+  "Switch between the claude-light and claude-dark themes."
+  (interactive)
+  (load-theme (if (custom-theme-enabled-p 'claude-light) 'claude-dark 'claude-light) t))
+
 ;; Keep #auto-save# and backup~ files out of project folders.
 (let ((auto-save-dir (locate-user-emacs-file "auto-save/")))
   (make-directory auto-save-dir t)
