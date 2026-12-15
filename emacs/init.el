@@ -39,6 +39,36 @@
 ;; Org: show only the last star of a heading ("**" looks like " *").
 (setq org-hide-leading-stars t)
 
+;; Org only draws the hidden stars in the background color, which can't work
+;; when the terminal decides the background. Show them as spaces instead; the
+;; file keeps its stars.
+(defun my/org-blank-leading-stars ()
+  "Display all but the last star of each heading as blank space."
+  (setq-local font-lock-extra-managed-props
+              (cons 'display font-lock-extra-managed-props))
+  (font-lock-add-keywords
+   nil
+   '(("^\\(\\*+\\)\\*[ \t]"
+      (1 (list 'face 'org-hide
+               'display `(space :width ,(- (match-end 1) (match-beginning 1))))
+         t)))
+   'append))
+(add-hook 'org-mode-hook #'my/org-blank-leading-stars)
+
+;; `org-indent-mode' indents headings with stars of its own; blank those too.
+(defun my/org-indent-blank-stars (orig level indentation &optional heading)
+  "Call ORIG with LEVEL, INDENTATION and HEADING, then blank its prefix stars."
+  (let ((pos (line-beginning-position)))
+    (prog1 (funcall orig level indentation heading)
+      (when (and heading (not (eq heading 'inlinetask)))
+        (dolist (prop '(line-prefix wrap-prefix))
+          (let ((prefix (get-text-property pos prop)))
+            (when (stringp prefix)
+              (put-text-property pos (point) prop
+                                 (subst-char-in-string ?* ?\s prefix)))))))))
+(with-eval-after-load 'org-indent
+  (advice-add 'org-indent-set-line-properties :around #'my/org-indent-blank-stars))
+
 ;; Wrap lines automatically while typing in text buffers (text-mode and modes
 ;; built on it, such as org-mode), at `fill-column' (70 by default).
 (add-hook 'text-mode-hook #'turn-on-auto-fill)
