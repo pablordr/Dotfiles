@@ -55,6 +55,26 @@
    'append))
 (add-hook 'org-mode-hook #'my/org-blank-leading-stars)
 
+;; Headline states, cycled with C-c C-t (or S-<right>/S-<left>). Set here rather
+;; than in a theme, so the colors are the same in all of them.
+(setq org-todo-keywords '((sequence "TODO" "DOIN" "WAIT" "|" "DONE"))
+      org-todo-keyword-faces '(("TODO" . (:foreground "#e5484d" :weight bold))
+                               ("DOIN" . (:foreground "#ffa033" :weight bold))
+                               ("WAIT" . (:foreground "#8a8a8a" :weight bold))
+                               ("DONE" . (:foreground "#5fb35f" :weight bold))))
+
+;; Show states as [TODO]. Display only: the file keeps the plain keyword, which
+;; is what Org and other tools expect. `display' is already managed by font-lock
+;; (see `my/org-blank-leading-stars').
+(defun my/org-bracket-states ()
+  "Display the state of each headline between brackets."
+  (font-lock-add-keywords
+   nil
+   `((,(format org-heading-keyword-regexp-format org-todo-regexp)
+      (2 (list 'face nil 'display (concat "[" (match-string-no-properties 2) "]")))))
+   'append))
+(add-hook 'org-mode-hook #'my/org-bracket-states)
+
 ;; `org-indent-mode' indents headings with stars of its own; blank those too.
 (defun my/org-indent-blank-stars (orig level indentation &optional heading)
   "Call ORIG with LEVEL, INDENTATION and HEADING, then blank its prefix stars."
