@@ -130,7 +130,7 @@
 ;; Theme, from the repo's themes/. Hex colors need a 24-bit terminal: Emacs
 ;; uses them when COLORTERM=truecolor (Ghostty sets it), else approximates.
 (add-to-list 'custom-theme-load-path (expand-file-name "themes" my/config-directory))
-(load-theme 'claude-dark t)
+(load-theme 'claude-light t)
 
 ;; Keep #auto-save# and backup~ files out of project folders.
 (let ((auto-save-dir (locate-user-emacs-file "auto-save/")))
