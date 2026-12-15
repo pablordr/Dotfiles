@@ -34,9 +34,8 @@
    `(line-number-current-line ((t (:foreground ,orange))))
    ;; Mode lines use the same colors in claude-dark and claude-light: mid-tones
    ;; that stand out on both light and dark terminal backgrounds.
-   ;; Keep white at 4.5:1 or more on them: Rex seems to darken text below that.
-   '(mode-line ((t (:background "#b5532f" :foreground "#ffffff" :box (:line-width 4 :color "#b5532f")))))
-   '(mode-line-inactive ((t (:background "#6b6a63" :foreground "#ffffff" :box (:line-width 4 :color "#6b6a63")))))
+   '(mode-line ((t (:background "#b5532f" :foreground "#000000" :box (:line-width 4 :color "#b5532f")))))
+   '(mode-line-inactive ((t (:background "#6b6a63" :foreground "#000000" :box (:line-width 4 :color "#6b6a63")))))
    '(mode-line-buffer-id ((t (:weight bold))))
    `(isearch ((t (:background ,orange :foreground ,bg :weight bold))))
    `(lazy-highlight ((t (:background ,bg-sel :foreground ,orange))))
