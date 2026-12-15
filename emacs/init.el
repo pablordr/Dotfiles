@@ -144,7 +144,19 @@
 ;; Hold Shift (Ghostty) to bypass Emacs and use the terminal's own selection.
 (xterm-mouse-mode 1)
 (setq mouse-wheel-scroll-amount '(3 ((shift) . 1))
-      mouse-wheel-progressive-speed nil)
+      mouse-wheel-progressive-speed nil
+      mouse-wheel-tilt-scroll t             ; sideways, where lines don't wrap
+      mouse-drag-and-drop-region t)         ; drag selected text to move it
+;; Not on by default in a terminal: without it the wheel does nothing.
+(mouse-wheel-mode 1)
+;; Right click opens a menu for what's under the pointer (cut, copy, paste...).
+(context-menu-mode 1)
+;; Releasing the right button must not choose the item under the pointer: a
+;; plain right click would run the first one, Undo. Choose with a left click.
+(keymap-set tty-menu-navigation-map "<mouse-3>" #'tty-menu-ignore)
+(keymap-set tty-menu-navigation-map "<drag-mouse-3>" #'tty-menu-ignore)
+;; Middle click pastes the clipboard where you click.
+(keymap-global-set "<mouse-2>" #'mouse-yank-at-click)
 
 ;; Share the kill ring with the macOS clipboard (terminal Emacs has no direct
 ;; access to it), through pbcopy/pbpaste.
